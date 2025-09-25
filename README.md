@@ -26,10 +26,10 @@ Crie um arquivo TXT com um código por linha:
 
 text:
 ```
-    SURVEY001
-    SURVEY005
-    COD_123
-    COD_456
+    H1275375
+    H1275393
+    H1275474
+    H1275500
 ```
 3. Código Principal
 Copie e cole o seguinte código no Console Python do QGIS:
@@ -38,7 +38,7 @@ python:
 ```
 from qgis.core import QgsRuleBasedRenderer, QgsSymbol, QgsProject, QgsVectorLayer, QgsFillSymbol, QgsLineSymbol, QgsMarkerSymbol
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
+from qgis.PyQt.QtWidgets import QFileDialog
 from qgis.utils import iface
 import os
 
@@ -104,98 +104,41 @@ def aplicar_estilo_por_cod_survey(layer, codigos_survey):
     
     print(f"✅ Estilo aplicado para {len(codigos_survey)} códigos!")
 
-def verificar_codigos_existentes(layer, codigos_lidos):
-    """Verifica quais códigos do arquivo existem na camada"""
-    codigos_na_camada = set()
-    for feature in layer.getFeatures():
-        if feature['COD_SURVEY']:
-            codigos_na_camada.add(str(feature['COD_SURVEY']).strip())
-    
-    codigos_validos = [codigo for codigo in codigos_lidos if codigo in codigos_na_camada]
-    codigos_nao_encontrados = [codigo for codigo in codigos_lidos if codigo not in codigos_na_camada]
-    
-    print(f"✅ Códigos encontrados na camada: {len(codigos_validos)}")
-    print(f"❌ Códigos NÃO encontrados: {len(codigos_nao_encontrados)}")
-    
-    if codigos_nao_encontrados:
-        print(f"   Códigos faltantes: {codigos_nao_encontrados}")
-    
-    return codigos_validos
+# ABRE O DIÁLOGO PARA SELECIONAR O ARQUIVO
+caminho_arquivo, _ = QFileDialog.getOpenFileName(
+    None, 
+    "Selecione o arquivo TXT com os códigos de survey", 
+    "", 
+    "Arquivos Texto (*.txt);;Todos os arquivos (*)"
+)
 
-# MAIN EXECUTION
-def main():
-    # Abre diálogo para selecionar arquivo
-    caminho_arquivo, _ = QFileDialog.getOpenFileName(
-        None, 
-        "Selecione o arquivo TXT com os códigos de survey", 
-        "", 
-        "Arquivos Texto (*.txt);;Todos os arquivos (*)"
-    )
-    
-    if not caminho_arquivo:
-        print("❌ Nenhum arquivo selecionado!")
-        return
-    
+if not caminho_arquivo:
+    print("❌ Nenhum arquivo selecionado!")
+else:
     print(f"📁 Arquivo selecionado: {caminho_arquivo}")
     
     # Lê os códigos do arquivo
     codigos_survey = ler_codigos_do_arquivo(caminho_arquivo)
     
-    if not codigos_survey:
-        QMessageBox.warning(None, "Arquivo Vazio", "O arquivo selecionado está vazio!")
-        return
-    
-    # Seleciona a camada VALIDAÇÃO
-    layer_name = "VALIDAÇÃO"
-    layers = QgsProject.instance().mapLayersByName(layer_name)
-    
-    if not layers:
-        print(f"❌ Camada '{layer_name}' não encontrada!")
-        QMessageBox.critical(None, "Erro", f"Camada '{layer_name}' não encontrada!")
-        return
-    
-    layer = layers[0]
-    print(f"✅ Camada selecionada: {layer.name()}")
-    
-    # Verifica quais códigos existem na camada
-    codigos_validos = verificar_codigos_existentes(layer, codigos_survey)
-    
-    if not codigos_validos:
-        QMessageBox.warning(None, "Aviso", "Nenhum código do arquivo foi encontrado na camada!")
-        return
-    
-    # Aplica o estilo
-    aplicar_estilo_por_cod_survey(layer, codigos_validos)
-    
-    # Atualiza a visualização
-    iface.layerTreeView().refreshLayerSymbology(layer.id())
-    
-    # Mostra estatísticas finais
-    count_red = 0
-    count_gray = 0
-    
-    for feature in layer.getFeatures():
-        cod_survey = str(feature['COD_SURVEY']).strip() if feature['COD_SURVEY'] else ""
-        if cod_survey in codigos_validos:
-            count_red += 1
+    if codigos_survey:
+        print(f"📋 Códigos lidos: {codigos_survey}")
+        
+        # Seleciona a camada VALIDAÇÃO
+        layer_name = "VALIDAÇÃO"
+        layers = QgsProject.instance().mapLayersByName(layer_name)
+        
+        if not layers:
+            print(f"❌ Camada '{layer_name}' não encontrada!")
         else:
-            count_gray += 1
-    
-    QMessageBox.information(
-        None, 
-        "Sucesso", 
-        f"Estilo aplicado com sucesso!\n\n"
-        f"📊 Estatísticas:\n"
-        f"• Feições destacadas (vermelho): {count_red}\n"
-        f"• Feições normais (cinza): {count_gray}\n"
-        f"• Total: {layer.featureCount()}"
-    )
-    
-    print("🎨 Estilo aplicado com sucesso!")
-
-# Executa o script
-if __name__ == "__main__":
-    main()
+            layer = layers[0]
+            print(f"✅ Camada selecionada: {layer.name()}")
+            
+            # Aplica o estilo
+            aplicar_estilo_por_cod_survey(layer, codigos_survey)
+            
+            # Atualiza a visualização
+            iface.layerTreeView().refreshLayerSymbology(layer.id())
+            print("🎨 Estilo aplicado com sucesso!")
 ```
 ## 🔧 Como Executar
 Abra o QGIS
